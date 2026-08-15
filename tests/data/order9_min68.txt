@@ -1,0 +1,12 @@
+# McKay-McLeod-Wanless (2006), unique order-9 main class with minimum T=68.
+# Source: https://users.monash.edu.au/~iwanless/data/transversals/LS9fewtrans
+1 0 2 5 6 7 8 4 3
+0 2 1 4 3 8 5 6 7
+2 1 0 3 8 4 6 7 5
+8 4 3 2 1 0 7 5 6
+7 3 5 1 4 6 0 8 2
+3 6 8 7 2 5 4 0 1
+4 7 6 8 5 1 2 3 0
+5 8 7 6 0 3 1 2 4
+6 5 4 0 7 2 3 1 8
+

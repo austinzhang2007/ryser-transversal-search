@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 16.7GB 证书 + 191MB 工件：可重跑，不入库
+certificates/
+artifacts/
+# pinned 外部求解器二进制（Kissat/drat-trim/cake_lpr）
+toolchain/
