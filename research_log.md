@@ -900,3 +900,149 @@ step 14–29 共生成 16 个完整验证 SAT 候选，计数依次为：
 因而外部 solver 解决了先前 PicoSAT propagation-limit 问题，但截至
 101,957 blockers 仍未产生低计数候选。所有 UNSAT-free 运行均使用
 `--exploratory-no-proof`；本节没有 UNSAT claim，也没有 Ryser certificate。
+
+### 2026-08-15：迁移后审计 radius-17 两条下降轨迹
+
+移动工作目录前启动的两条 500-step hybrid 搜索均已完整写盘，现从
+JSON、独立方阵文件和重新执行的验证器审计：
+
+| source | exact evaluations | start→best | best step | accepted | best SHA-256 |
+|---|---:|---:|---:|---:|:---|
+| radius-17 first class | 6,000 | 2,608→1,501 | 421 | 427 | `1ed7a7da17f30653b6c2ee301bbb1026c92b3e8c3b220a54574c12ee6f857582` |
+| radius-17 alternate class | 6,000 | 2,465→1,486 | 264 | 399 | `19f93908d688f94e887ab33df10c8ad122557fb302ccf4cf0d7b9ed556d0aa1c` |
+
+两份 best 均重新通过 `latin_verifier.py`；独立 DP 分别给出 1,501 和
+1,486。独立 cell-SAT 分别以列排列
+`(9,7,8,3,10,0,2,6,5,4,1)`、
+`(9,7,6,5,8,1,4,2,10,3,0)` 找到具体横截线，故两者都明确不是
+反例。精确 `find_paratopism` 判定两者彼此不同类，且都不同于已知
+T=1,433 盆地和全局 T=778 方阵。全套回归在迁移后的真实目录经兼容
+路径运行为 `664 passed, 2 warnings in 27.69s`。本批结果不改善全局
+minimum；fresh verified minimum 仍为 **778**。
+
+### 2026-08-15：Phase 6 确定性 exact trade-beam
+
+`latin_trade_beam.py` 将完整 hybrid proper-trade 邻域按层展开：每个新
+规范方阵只用两-mask DP 精确评分一次，按 `(T, SHA-256)` 确定性排序，
+并保留可重放的 parent trade。4-worker 模式采用无共享状态、无命名
+信号量的 Python 子进程分片；这是因为沙箱内 `ProcessPoolExecutor` 在
+查询 `SC_SEM_NSEMS_MAX` 时稳定触发 `PermissionError`。单/多 worker
+数学结果一致性已有回归覆盖。
+
+首个不做副同位去重的 width-32、depth-2 正式运行：
+
+- layer 1：455 moves、326 unique/fresh，层最低 784；
+- layer 2：15,121 moves、9,380 unique、9,289 fresh，层最低 778；
+- 合计 9,615 次新精确评分，260.799612 s；没有 `T<778`；
+- JSON/best 文件 SHA 分别为
+  `95fcf71751d1ff5bf7f04576a19f3ceb7b523851151618a4c1429d306e1870ac`、
+  `42ceb8ef4fabd568b955923733734f666d5c1141ad5671f84a70ba5fc23d089c`。
+
+第二层共有 5 个保留的 T=778 标记方阵。精确 `find_paratopism` 对
+5 个与原始 Wanless 方阵以及全部两两比较都给出可重放见证，故它们
+只是同一副同位类，不是新的已知低值类。
+
+随后在 frontier 选择阶段启用 exact paratopy quotient。只比较相同
+精确 T 的候选；起点和此前所有保留 frontier 为类别代表。完整 hybrid
+trade 家族在副同位作用下封闭，且 T 为副同位不变量，故这个去重不会
+漏掉目标性质或该 move graph 的等价分支。width-32、depth-3 结果：
+
+| depth | moves | unique | fresh | raw layer min | paratopy rejects before fill | retained min |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 455 | 326 | 326 | 784 | 106 | 784 |
+| 2 | 14,882 | 9,769 | 9,660 | 778 | 381 | 796 |
+| 3 | 15,495 | 10,365 | 9,716 | 784 | 1,031 | 836 |
+
+三层合计 19,702 次新精确评分、19,703 个 exact visited states，耗时
+558.182646 s。raw minimum 778/784 均属于被 exact witness 排除的旧类；
+不同副同位类 frontier 的第二、三层最低分别为 796、836。JSON/best
+文件 SHA 分别为
+`5910be4bee43321ba3516140446185ef1cd6db33afc40012ad1adb2acc288d94`、
+`003341d724f903a46da0fa22936fa53052f2be009d7320281b3421fe9cfeb9dd`。
+best tie 重新通过 Latin、DP=具体枚举=778，cell-SAT 给出列见证
+`(9,8,10,0,4,2,1,5,6,3,7)`，并经 exact witness 判定与起点副同位。
+
+因此这两次是严格有限的负搜索结果，仍不证明 778 为下界。没有零
+候选，未触发外部 DRAT/LRAT 证书 gate；全局 fresh verified minimum
+仍为 **778**。新增功能后的完整回归为
+`671 passed, 2 warnings in 29.97s`，`py_compile *.py tests/*.py` exit 0。
+
+#### depth 4 与低壳层局部下降
+
+相同参数扩到 depth 4 时前三层的 moves/unique/fresh/min/frontier
+逐字段重现 depth-3 JSON；新增层为 15,599 moves、10,807 unique、
+9,903 fresh，raw minimum 784，填满 32 个新副同位类前排除 1,525 个
+已有类。保留 frontier 最低为 920；四层合计 29,605 次新 DP、29,606
+visited states，耗时 766.927417 s。JSON/best SHA 分别为
+`7b159737fe7c9464656679e25c5bef09dc27e197272267ec534a6f2192b99791`、
+`003341d724f903a46da0fa22936fa53052f2be009d7320281b3421fe9cfeb9dd`。
+仍没有 `T<778`。
+
+提取 depth-4 四个最低 exact-paratopy-distinct frontier（T 为
+920、928、928、930）后分别运行 hybrid 下降：
+
+| start | seed | exact evals | best step | best T | best square SHA | paratopy vs Wanless |
+|---:|---:|---:|---:|---:|:---|:---|
+| 920 | 2026081501 | 6,000 | 9 | 778 | `b711bd0d5e5d718128068ccbc0673fd3ece915f0a5bdd4ead37599de327aa10d` | yes |
+| 928 | 2026081502 | 3,600 | 25 | 778 | `0cca00e6345b94d35f4fdd44b750b9cee68ad6c0d713ab13ea5243255ac60fd1` | yes |
+| 928 | 2026081503 | 3,600 | 100 | 778 | `e953f4e99003408d4530bc70b79fc8360214999d93f45376ab23a3914c99e2fe` | yes |
+| 930 | 2026081504 | 3,600 | 49 | 778 | `4460b5b696c243483ab0a107c9d3cd1a09f1e845d2cdea22734fd09a31936b69` | yes |
+
+四个终点各自通过独立 DP 和 cell-SAT；后三个终点两两也经 exact
+paratopy witness 判定为同类。因而这些新类都沿很短的下降路径回到
+Wanless T=778 类，未发现第二个低值类，更未发现反例。
+
+#### 全局 external CEGIS steps 30--35
+
+从 101,957 blockers 的 step-29 state 继续六步无证明探索。所有 SAT
+模型均经完整逐子句重放；候选均为 Latin/reduced，old-blocker overlap=0，
+DP=具体枚举，且 cell-SAT 给出见证：
+
+| step | blockers before→after | candidate T | square SHA-256 | report SHA-256 |
+|---:|---:|---:|:---|:---|
+| 30 | 101,957→105,450 | 3,493 | `e7f940647c96c6e1ac69577fd294bcd89861957d60c03dcaf60fbaa4b84723c8` | `6d8527cbd98029b407d49606abbaebf68c1613d80c73e193a9dba44db24f1d4e` |
+| 31 | 105,450→109,001 | 3,551 | `b6d28dd58c97d3fc2588aeb3e0fac5b9a8c0c74af55ae6b7fd3ad9f5f17afd1b` | `085c5ff80244a8a46c593cc1afa4efee9445fe99e7add958ec7bbfff5c0f5c08` |
+| 32 | 109,001→112,472 | 3,471 | `f6ba58d27ba2604526d428818a534d27b8d7387a0aa451be98c20c01ded8dc13` | `72f8bc385048394c49eca3b1612fe210d52830d3f9755732ad580306096ebdd7` |
+| 33 | 112,472→115,908 | 3,436 | `09e55f2d1c7f223f2bcff7164f80918ccaebe11a8f674a67d193427e4643df6f` | `06d52fa50d380f0d19efbefc726165d500ebb3adf91b8090915f37bc4f9ad8cb` |
+| 34 | 115,908→119,512 | 3,604 | `4b686ff48a83bc47a0f7eaec6ed25ff782b9c908ab77f6d902df0be73f12d420` | `b3b70f68dfef353c4a48094c530a13b37db6e265cb3229ce242d2801fb9c6255` |
+| 35 | 119,512→122,965 | 3,453 | `b2cb87a97e238e6784a1d90e07af71c3f4a98f166fedb5d3546f1ba8314b52da` | `4df58809b9753d901911da89d3e80a0b50b310eaa7f4075a51a15be2fd540034` |
+
+六个候选两两为不同副同位类，并且都不同于此前默认 steps 14--29
+的 16 个类。step 30 方阵与先前在同一 step-29 state 上做的 seed 1/2
+替代求解相同，但其横截线此前未并入主状态；本轮现已正式加入。
+blockers 单调增到 122,965，但候选最低仍为 3,436，未改善既有 CEGIS
+最低，更未改善 778。本批全为 SAT；不存在 UNSAT claim 或证明证书。
+
+steps 36--40 继续得到五个 `SAT_VALIDATED` 模型：
+
+| step | blockers before→after | candidate T | square SHA-256 | report SHA-256 |
+|---:|---:|---:|:---|:---|
+| 36 | 122,965→126,496 | 3,531 | `3ee5fb382cf1772511bff5d1f0ae214a06d78a8e4c006f9bb2d8917a183a755f` | `171eb60cd8b9cf6ff072d05a7d92b77477361c7acbf06ee583f96446739c36bd` |
+| 37 | 126,496→130,021 | 3,525 | `d35b1a6e48ebc81f999889b40770e94694b9aefb05baaef8c32e377beaa2025f` | `bcffe5ef6666d1ccea796283dd798a600e88560b4dbf03f5f6d3e293eec459ea` |
+| 38 | 130,021→133,460 | 3,439 | `48ce3431467623f83dbd894f4fca5556770c01c6702d6f119e378a989d5e8553` | `bf5b2a4a0dd40f9f73321886140ebca9b1162e02fb8c74a8f69e29b06c78f490` |
+| 39 | 133,460→136,926 | 3,466 | `a6fd47c3aebce3f06997614f9004aab3d526843cf65a4bc218ac44e7650fc250` | `f108664b93bebb92a79c16734d61d4c3cb86f653522da02cfe2569a1438e3479` |
+| 40 | 136,926→140,343 | 3,417 | `bb404efdbac5cb2b4bd4c76bdd9d0e19c75a8b435f42c35c097e1d64fb5db758` | `705f259111693fb588ee928fa808e1398155a4337feb8a2ef53253eca796fbe9` |
+
+每份报告再次满足 exact=enumeration、old overlap=0、cell-SAT=SAT。
+五个候选两两不同副同位类，并且都不同于此前默认 steps 14--35 的
+22 个类。step 36 和 39 分别是约 18 分钟、52 分钟的困难 SAT；耗时
+从未被解释为 UNSAT。blockers 现为 140,343，本批最低 3,417 仍未改善
+Phase 4 的 CEGIS 3,352，更未改善全局 778。
+
+#### phase-false 分支 step 41（迁移后恢复审计）
+
+从 step 40 的 140,343 blockers 改用 Kissat `--phase=false`、
+`--seed=2026081601` 做无证明探索，求解器在 3,148.006 秒后返回
+`SAT_VALIDATED`。完整模型逐子句验证通过；候选是合法 reduced Latin
+方阵，旧 blocker overlap 为 0，独立 DP 与具体枚举均为 **3,514**，
+cell-SAT 给出列见证 `(9,8,7,6,10,0,1,5,2,3,4)`；blockers 增至 143,857。
+
+- candidate/state SHA-256：`39df6d0c1e3b14e2d3114fa256af7e4c4a729012d4b2143392254c2760c0efb5` / `a9d538aa3d00e1e4ce28dfb44838b55327aa8c0eb8f7bdee87f4f4ae6af3ffe3`；
+- canonical CNF：18,685,968 clauses、1,545,104 variables、359,298,285 bytes，SHA-256 `a738e18e65bc84b954780362a649924597717a70a342ee22bbf4bd4f55c296e9`；
+- SAT manifest SHA-256：`c8c2b2c2b3abb6492b9d737265312086c6c394cc03c87ac482f5bc796bb293ed`。
+
+2026-08-24 恢复时重新运行 `latin_verifier.py`、两-mask DP 与
+`transversal_sat.py`，分别得到 `LATIN order=11`、3,514、SAT 及同一
+列见证。该结果明确不是反例，也没有 UNSAT/DRAT/LRAT 声明；fresh
+verified global minimum 仍为 **778**。随后从本 state 启动 step 42，
+继续使用 phase-false 分支和 seed `2026082401`。
