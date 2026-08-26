@@ -1046,3 +1046,107 @@ cell-SAT 给出列见证 `(9,8,7,6,10,0,1,5,2,3,4)`；blockers 增至 143,857。
 列见证。该结果明确不是反例，也没有 UNSAT/DRAT/LRAT 声明；fresh
 verified global minimum 仍为 **778**。随后从本 state 启动 step 42，
 继续使用 phase-false 分支和 seed `2026082401`。
+
+### 2026-08-24—25：Phase 7 新低盆地与全局 CEGIS 续跑
+
+#### k=17 低类的长链强化
+
+从两个已验证、彼此不同副同位类的 k=17 下降终点继续 1,000-step hybrid，
+每步精确评分 16 个完整 hybrid proper-trade 候选：
+
+| start | seed | exact evals | best step | best T | best SHA-256 | report SHA-256 |
+|---:|---:|---:|---:|---:|:---|:---|
+| 1,486 | 2026082402 | 16,000 | 532 | 1,466 | `f776f7dd7520928ed96f5f2a054f96d3bccfc4bf5a7b9c2caf321046cf364ab3` | `a69a7a5e249421021e25fe8ef8da887c5570507bdfc334914369b3bcf7782ae6` |
+| 1,501 | 2026082403 | 16,000 | 353 | 1,455 | `8e5ec0fab953e12777c2d565a462361c9f0ee0c2a8ff20e5d9fb0e1fcf634864` | `eeeb4ae2ebab552025868732cbd4ad1ded27e6c14bd494c5fbd4c2d1efc57e84` |
+
+两份 best 均经 fresh Latin/DP/cell-SAT 验证，分别为 1,466、1,455；
+二者彼此不同副同位类，也都不同于 T=778、T=1,433 和两个输入类。
+随后每个起点各做 300-step PatternBoost（1,800 外层 + 7,200 强化 exact）
+以及 5,000 improper proposals。PatternBoost 均 best_step=0；improper 分别
+产生 3,491、3,519 个 unique exact proper returns，均未改善起点。
+PatternBoost JSON SHA 为 `502badcb3cc5f111c47673b4fa8a53f9bac595b779b15855a1b6ec94dedef10c`、
+`8922137c86914ec855472d30937cf3789da1fe36c6ae1127f0fb1683c2acb46a`；
+improper JSON SHA 为 `eb883a2472fc2a191b48ccc61c9f68f3fae27c56039ece872da1884dff3544df`、
+`c8e7872188a70c068e7365e5a53ed1dd93bed6ae4eac4f9d69ebffac67ab1398`。
+
+#### phase-false global CEGIS steps 42--43
+
+| step | blockers before→after | T | candidate SHA | report SHA | solver seconds |
+|---:|---:|---:|:---|:---|---:|
+| 42 | 143,857→147,236 | 3,379 | `3a35bd7b7276987aa1984e39eb3a9e0077e08042f6506c0f9693b336ac7294d7` | `b86dcad7edf88a8208aea1cd9c8589197c8acca5a2a0f2fa63dc0a78a3e5ccaa` | 2,953.848 |
+| 43 | 147,236→150,688 | 3,452 | `5634da4881666732761f9c2aab7fb59df267ff7b734fc41e84c103f8d67ec969` | `93a0daaaf9a2eda2d8b516d1f8403f713a04beeb309ac99f3cb185eb94692dfa` | 2,450.550 |
+
+两步均为 `SAT_VALIDATED`，完整 model replay、Latin/reduced、old overlap=0、
+DP=具体枚举、cell-SAT 全部一致；与 steps 14--41 所有候选逐一比较后
+均只与自身副同位。CNF SHA 分别为
+`5e0e793450843799eae36608a068affd8da85eb5a0fd0c1186ff571373653e51`、
+`049b0f29e02ddb71833a0f2b6fcd04188b2fa6665db5a347855efa697223b1f9`。
+本批全为正计数 SAT，没有 UNSAT 或证书声明。
+
+#### T=1,425 新盆地
+
+以 T=1,455 和 T=1,466 为目标分别构建 radius-20 Hamming blocker master，
+两者均在恰改 18 个内部格时返回新类：T=2,873（candidate SHA
+`460d5ec0017e369164d94de4aac8f4e0ace10aa75abe052079aced51379f29f4`）
+和 T=2,773（candidate SHA
+`d8096fe341889d2c26abcd729bcd8226286b231a6a967d9fef3154445e570d85`）。
+两份跳点均经 Latin/DP/cell-SAT 审计且彼此、目标及既有低类均不副同位。
+
+各做 16,000 次 hybrid exact 下降。第一跳回到与原 T=1,455 终点副同位的
+T=1,455 方阵；第二跳在 step 597 降到 **T=1,425**，best/report SHA 为
+`3b5566d41eabb4979f669e26ee119f5d4f1022e49877658b93165a65619d03a6`、
+`48907727d861528042233357937db607e40b5ccc7469dd406b69c3029c045ede`。
+fresh 验证给出 Latin、DP=1,425、cell-SAT 见证
+`(9,7,6,1,10,4,3,8,5,2,0)`。1,425 仍为正，故不是 Ryser 反例；
+它改善本项目的非 Wanless 低盆地记录，但全局 fresh verified minimum
+仍是公开 T=**778** 方阵。
+
+#### T=1,425 盆地强化与三个互异 Hamming 出口
+
+对 T=1,425 方阵继续三种局部强化，均未刷新起点：seed `2026082506`
+的 PatternBoost 做 300 outer steps（9,000 次 exact 评分）、seed
+`2026082507` 的 hybrid restart 做 16,000 次 exact 评分、seed
+`2026082508` 的 improper walk 做 5,000 proposals/3,123 unique exact
+proper returns。三份报告 SHA-256 依次为
+`edbf8da68dc2455af31f12069a772e4d1ecb4cd08d51aeb0bea2069c7be1fae4`、
+`aef9417bda57ab0cf0c7c05e78458dba3e1a69347ec601d9d2116864258b7525`、
+`976125e483f98480478f477b5bcb5566af804543fa3f1aad7f6bb04dacd704d0`。
+三者 best 都是原方阵 SHA
+`3b5566d41eabb4979f669e26ee119f5d4f1022e49877658b93165a65619d03a6`。
+
+随后在 radius 20 master 中逐次排除已见候选，得到前三个互异出口；每个
+均为 `SAT_VALIDATED`、old-blocker overlap=0，且 Latin、DP、具体枚举、
+cell-SAT 一致：
+
+| jump | changed cells | jump T | candidate SHA | report SHA | descent seed | descent best T |
+|---:|---:|---:|:---|:---|---:|---:|
+| 1 | 18 | 2,865 | `ef91957fb66a862e341918b526311130a37c15f15041a28ab039ddf16fe2773c` | `4c2018befa6dc162945defc8b8886f5fae87e688c4127a05facef8a0acb1d86a` | 2026082509 | 1,425 |
+| 2 | 18 | 1,662 | `f81e12082f6cc3014eb0226c9480d859626a99d93b6cf2eb78c7201335f86da9` | `06296a984261b3a94adf25e31c2b810cb1cbb5b7a20731c71dec08e936cad019` | 2026082510 | 1,455 |
+| 3 | 20 | 3,171 | `f7231f170287b97e25a8c10d0f536ce0b7092655e6c8ccd575425c11a570cca2` | `35989fe1de1efa81e6b3be8c8a0dcdb6a0e9b031d1c61b56e8c4cd268ae1139a` | 2026082511 | 2,510 |
+
+三次下降各做 16,000 次 exact 评分。jump 1 在第一步精确回到原
+T=1,425 方阵；jump 2 在 step 662 得到 T=1,455，best/report SHA 为
+`ca4ad6ac0069a451f280104ec3ed97ef8d42d8fead507c3cacbf7ca990338c04` /
+`0e75e043d1171a5ef731db6290e5f7f1ae3d60c2efc33c52f10fa74dfa2038f3`；
+exact paratopy witness 证明它属于先前的 T=1,455 类。jump 3 在 step 922
+只降到 T=2,510，best/report SHA 为
+`5b1350f34109ca23f4b20661ba83104cd8469d331ef1daba7a9721b3d8c767ad` /
+`2fc7dd18f09ad6639151134daa14745e0c8d440d772e0bd5fd7f71781ca35e42`；
+它与 T=778、T=1,425、T=1,455 均不同副同位类。fresh 复核再次给出
+DP=枚举=1,455/2,510 及 cell-SAT 横截线见证，故均不是反例。
+
+#### phase-false global CEGIS step 44
+
+从 step 43 的 150,688 blockers、seed `2026082505` 继续，求解器返回
+`SAT_VALIDATED`；blockers 新增 3,482 至 **154,170**。候选 SHA-256 为
+`bfbc14c35711bfe13c5e4bd18ed632d67e2cd0ff712e99dce32d2efb793e9a08`，
+报告 SHA-256 为
+`64bba65ee2d755d9acfc6493defe9a3f3875c3dc8969d72301d6df0214865c88`，
+canonical CNF/manifest SHA-256 分别为
+`1a4810b95610ba298443275158b041736052525a0278b9b5fc7bbdf9329b6a91`、
+`b7cd76a913f5ef96598b497ffc536cc93c5e580d161a2ed41483c65da9914ec0`。
+完整外部 model replay 通过；fresh `latin_verifier.py`、two-mask DP、
+具体枚举、cell-SAT 分别得到 Latin、3,482、3,482、SAT，见证为
+`(9,7,6,8,3,2,0,1,5,4,10)`。与此前 33 个全局 CEGIS 候选逐一精确
+比较，无副同位匹配。该步仍是正计数 SAT，不是反例，也没有
+UNSAT/DRAT/LRAT 声明；全局 verified minimum 仍为 **778**。
