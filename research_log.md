@@ -1150,3 +1150,75 @@ canonical CNF/manifest SHA-256 分别为
 `(9,7,6,8,3,2,0,1,5,4,10)`。与此前 33 个全局 CEGIS 候选逐一精确
 比较，无副同位匹配。该步仍是正计数 SAT，不是反例，也没有
 UNSAT/DRAT/LRAT 声明；全局 verified minimum 仍为 **778**。
+
+### 2026-08-26—27：Phase 8 新 T=1,491 类与全局 CEGIS 续跑
+
+#### phase-false global CEGIS step 45
+
+从 step 44 的 154,170 blockers、seed `2026082601` 继续。Kissat 在
+9,358.235 s 后 exit 10，完整 model replay 后状态为 `SAT_VALIDATED`；
+候选为合法 reduced Latin 方阵，old-blocker overlap=0，fresh DP、具体枚举
+均为 **3,441**，cell-SAT 见证为
+`(9,8,7,5,2,1,3,4,0,6,10)`，blockers 增至 **157,611**。
+candidate/report/CNF/manifest SHA-256 依次为
+`4380f64f34a20aa551b0c18a94b1ed9a06e1cffdc0e86423411a330325cc68ef`、
+`e9eb54c57758f03c262cd787a351fa63ac76231223118bdca185b234a599a795`、
+`74c4ccc8d82128c61f684d0f29aa24c853ab9457ce35cb5a853ecf3a60bc2850`、
+`0e61cce2dc92f1154e6fa4dfc7a77911a03176a974e09124930d9aef1d652cf2`。
+它与此前 34 个 global CEGIS 候选逐一精确比较均不副同位。该步仍是正计数
+SAT，无 UNSAT/反例声明。
+
+#### T=1,425 的 deterministic beam 到 depth 5
+
+以 T=1,425 方阵为根，beam width 32、四 worker、exact paratopy 去重的
+确定性 hybrid-trade beam 完成 depth 5：36,811 次新 DP、36,812 visited
+states，报告 SHA-256
+`6b7e243f973da2ae8564608c72c6418e39ffb65c68ab00e06c284e7d1166698a`。
+各层 `generated/unique/fresh/raw-min/frontier-min` 为：
+
+| depth | generated | unique | fresh | raw min | frontier min |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 416 | 303 | 303 | 1,477 | 1,477 |
+| 2 | 13,964 | 8,880 | 8,758 | 1,425 | 1,491 |
+| 3 | 13,771 | 9,779 | 9,179 | 1,475 | 1,475 |
+| 4 | 13,859 | 9,948 | 9,290 | 1,475 | 1,491 |
+| 5 | 13,604 | 9,789 | 9,281 | 1,466 | 1,466 |
+
+全程 best 仍为 depth 0 的 T=1,425 原方阵；best 文件与起点逐字节相同并
+重新通过 Latin/DP/cell-SAT。由于每层只保留 32 个副同位类，这只是严格
+可复现的有限 beam 负结果，不是完整五步球下界。
+
+#### T=1,425 的 Hamming exits 4--8 与下降
+
+在相同 radius-20 master 中逐次加入 full-interior no-good，得到五个新的
+`SAT_VALIDATED` 出口；每个均满足 old overlap=0，且 Latin、DP、具体枚举、
+cell-SAT fresh 一致：
+
+| jump | changed | jump T | candidate SHA | report SHA | descent seed | descent best T | descent best SHA |
+|---:|---:|---:|:---|:---|---:|---:|:---|
+| 4 | 20 | 3,332 | `7619ab355307a2e054fe5f07f2a7439fdee4bba825ef4a3ded347d9dffac4f02` | `4a56ff63129461bd7bb6be1be1874866881fa2b095418c39f9d60ade8edf3477` | 2026082602 | 2,417 | `0fdc5febdba4680a376e6dfdec8c0f95dbe1aad4283b5e51d292d473c2e07cdc` |
+| 5 | 20 | 3,002 | `f27e2fa821f2bd20755525a272bdc18dfe79df58f2c0967e60a6ca899e648602` | `8a53f2e24958c4a901fbcbddfad0575991827d3a16f95bab9370eec89300036a` | 2026082603 | **1,491** | `40b17c2256adabd43a2a6725b809fdb99bf5fcf76417c12f361173d74312862e` |
+| 6 | 18 | 1,588 | `f0a1d296e5e34d9ac75b90cee104e228a9abbf5a2fb8b59c941a080e6e8301d0` | `5f98437a3f94df1a45f0e789edcb08ec3b1bbe5111c2a537e274a2644b1157b0` | 2026082604 | 1,466 | `4f6e76c0bb515d759ace97e41998c8158fff53c79c368a15a27229ac9f56af0a` |
+| 7 | 20 | 2,910 | `b54d452677a41c71f62d13005f3c1641fadcfd17ff0e60610eac06071920c814` | `2195818bef5b399e4794047104b5212300bd04a3e601e505725e4b0609471d90` | 2026082605 | 1,501 | `96549e457e2fa5c224e120aebee3ed497dd9193b7c5cde9141f6d6924d74e25f` |
+| 8 | 20 | 3,195 | `4acef739e2340b8383ab5d368a525358b8caf326bff46e8055a6bcd6182e45e8` | `3a99fa43fe3a97528702c3b711d6e185fe36f5b386237e05c3cad1ada2903e82` | — | — | — |
+
+前四条下降各做 16,000 次 exact 评分，报告 SHA 依次为
+`35721bc0caed53b541b2d114d0ebc1dacfd14f08ae5f315a25d24c7c03b30cd8`、
+`894468d580876ad815bbce414700f1a9e800004ec4ec281600120748ce998be9`、
+`59024493068a0ead8a18f44cfe1afa50290f6d8917ad89e7f531c9f1d0a9d3ce`、
+`8b686867212ac98f3045e6ff28c4c565797be98c46f2f4f45bd886184db5bde7`。
+exact paratopy 分类显示 T=1,466 与此前 T=1,466 类相同，T=1,501 与此前
+T=1,501 类相同；T=1,491 则不同于 T=778、1,425、1,433、1,455、1,466、
+1,501 的既有低类，是新的低盆地，但仍为正计数。
+
+#### 新 T=1,491 类的首个 Hamming 出口
+
+以新 T=1,491 方阵为目标，radius 20 master 在 18 个内部格改动处返回
+T=**1,595** 的新类；candidate/report SHA-256 为
+`6f5427d7e1730e9721fbd5d2035e373b3dc7a941b3b4f3a297aea2af7cd5a415`、
+`b94259b69cdd99bd4cd24cf9aa8849dfeff8bd92322383d959fe8cee661da0c7`。
+CNF/manifest SHA-256 为
+`5f815af5edf0eddcb05ff659323475573bda3b9e6dfc963e16285c309b0ad65c`、
+`520af352a1d0db975c3d54686e66451e550a0b7df02797f9239d372246626475`。
+fresh Latin、DP=枚举=1,595、cell-SAT 见证
+`(9,7,6,3,10,2,0,5,8,1,4)` 全部一致；与已记录低类和 T=1,425 的
